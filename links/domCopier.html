@@ -878,244 +878,87 @@ document.addEventListener(
         );
 
 
+        
         /* =================================================
-           CLEAR LONG PRESS
+           LONG PRESS — COPY ON RELEASE
+           ANDROID + DESKTOP
         ================================================= */
 
-        function clearLongPress() {
-
-
-            if (
-                longPressTimer !== null
-            ) {
-
-                clearTimeout(
-                    longPressTimer
-                );
-
-
-                longPressTimer =
-                    null;
-
-            }
-
-        }
-
-
-        /* =================================================
-           START LONG PRESS
-           
-           ANY IP/DOMAIN
-           
-           COPY ONLY
-           
-           NEVER REMOVE
-        ================================================= */
-
-        function startLongPress(
-            element
-        ) {
-
-
-            if (
-                !element.classList.contains(
-                    'domain-text'
-                )
-            ) {
-
-                return;
-
-            }
-
-
-            /*
-             * Clear previous timer.
-             */
-
-            clearLongPress();
-
-
-            longPressCompleted =
-                false;
-
-
-            const domain =
-                element.textContent.trim();
-
-
-            /*
-             * Start 1 second timer.
-             */
-
-            longPressTimer =
-                setTimeout(
-                    async function () {
-
-
-                        longPressCompleted =
-                            true;
-
-
-                        longPressTimer =
-                            null;
-
-
-                        /*
-                         * COPY ONLY.
-                         */
-
-                        await copyText(
-                            domain
-                        );
-
-
-                    },
-                    LONG_PRESS_TIME
-                );
-
-        }
-
-
-        /* =================================================
-           ANDROID TOUCH START
-        ================================================= */
+        let pressedElement = null;
+        let pressPointerId = null;
+        let pressStarted = 0;
 
         domainList.addEventListener(
-            'touchstart',
+            'pointerdown',
             function (event) {
 
-
                 const element =
-                    event.target;
+                    event.target.closest('.domain-text');
 
-
-                if (
-                    !element.classList.contains(
-                        'domain-text'
-                    )
-                ) {
-
+                if (!element || event.button !== 0) {
                     return;
-
                 }
 
-
-                /*
-                 * Prevent Android's native
-                 * text-selection long press.
-                 */
-
-                event.preventDefault();
-
-
-                startLongPress(
-                    element
-                );
-
-
-            },
-            {
-                passive: false
-            }
-        );
-
-
-        /* =================================================
-           ANDROID TOUCH END
-        ================================================= */
-
-        domainList.addEventListener(
-            'touchend',
-            function () {
-
-
-                if (
-                    !longPressCompleted
-                ) {
-
-                    clearLongPress();
-
-                }
+                pressedElement = element;
+                pressPointerId = event.pointerId;
+                pressStarted = Date.now();
 
             }
         );
 
-
-        /* =================================================
-           ANDROID TOUCH CANCEL
-        ================================================= */
-
         domainList.addEventListener(
-            'touchcancel',
-            function () {
-
-                clearLongPress();
-
-            }
-        );
-
-
-        /* =================================================
-           MOUSE DOWN
-        ================================================= */
-
-        domainList.addEventListener(
-            'mousedown',
+            'pointerup',
             function (event) {
 
-
                 if (
-                    event.button !== 0
+                    !pressedElement ||
+                    event.pointerId !== pressPointerId
                 ) {
-
                     return;
-
                 }
 
+                const element = pressedElement;
 
-                const element =
-                    event.target;
+                const duration =
+                    Date.now() - pressStarted;
 
+                pressedElement = null;
+                pressPointerId = null;
+                pressStarted = 0;
 
-                if (
-                    !element.classList.contains(
-                        'domain-text'
-                    )
-                ) {
+                if (duration >= LONG_PRESS_TIME) {
 
-                    return;
+                    const domain =
+                        element.textContent.trim();
+
+                    copyText(domain);
 
                 }
-
-
-                startLongPress(
-                    element
-                );
 
             }
         );
-
-
-        /* =================================================
-           MOUSE UP
-        ================================================= */
 
         domainList.addEventListener(
-            'mouseup',
+            'pointercancel',
             function () {
 
-
-                if (
-                    !longPressCompleted
-                ) {
-
-                    clearLongPress();
-
-                }
+                pressedElement = null;
+                pressPointerId = null;
+                pressStarted = 0;
 
             }
         );
 
+        domainList.addEventListener(
+            'contextmenu',
+            function (event) {
+
+                if (event.target.closest('.domain-text')) {
+                    event.preventDefault();
+                }
+
+            }
+        );
 
         /* =================================================
            COPY BUTTON
@@ -1328,4 +1171,4 @@ document.addEventListener(
 
 </body>
 
-</html> 
+</html>
